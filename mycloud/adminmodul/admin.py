@@ -1,3 +1,16 @@
 from django.contrib import admin
 
-# Register your models here.
+from .models import PathPerson
+
+#zfrom django.contrib.auth.models import User
+
+
+class PathPersonAdmin(admin.ModelAdmin):
+ list_display = ('id','userpath','path')
+    
+
+
+
+
+admin.site.register(PathPerson, PathPersonAdmin)
+

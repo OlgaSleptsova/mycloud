@@ -3,17 +3,22 @@ from django.contrib.auth.views import LogoutView
 from rest_framework.routers import DefaultRouter
 
 #from adminmodul.views import ListUser, PersonViewSet,my_view,register_user,delete_user,login_user
-from .views import  FilesViewSet, upload_file, generate_file_link,download_file, download_file2
+from .views import  FilesViewSet, generate_file_link,download_file, download_file2,list_files, FileUploadView,rename_file,delete_file
 from django.conf import settings
 from django.conf.urls.static import static
 r=DefaultRouter()
 r.register('files', FilesViewSet)
 
 urlpatterns = [
- path('upload/', upload_file), 
- path('file_link/<int:file_id>/', generate_file_link),
+path('files/',list_files, name='list_files'),
+ #path('upload/', DocumentUploadView.as_view(), name='document-upload'), 
+ path('upload/',FileUploadView.as_view() , name='file-upload'),
+# path('upload/',upload_file , name='file-upload'),
+ path('files/delete/<int:file_id>/',delete_file, name='delete_file'),
+ path('files/rename/<int:file_id>/', rename_file, name='rename_file'),
+ path('file_link/<int:file_id>/', generate_file_link),# формирование специальной ссылки
  path('download_file/<int:file_id>/', download_file),
- path('download_file2/<path:op1>', download_file2),
+ path('pablic/<uuid:op1>/', download_file2),
 
 ] +r.urls 
 if settings.DEBUG:

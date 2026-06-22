@@ -1,14 +1,14 @@
 from rest_framework import serializers
 from django.core.validators import RegexValidator
 
-from .models import Person
-from filesstorage.serializers import PersonsSerializer
+from .models import PathPerson
+from filesstorage.serializers import FileSerializer
+from django.contrib.auth.models import User
 
-
-# Создаем валидатор: только латиница и цифры
+# Создаем валидатор: только латиница и цифры, первый символ буква
 alphanumeric = RegexValidator(
-    regex=r'^[a-zA-Z0-9]+$',
-    message='Разрешены только латинские буквы и цифры.',
+    regex=r'^[a-zA-Z][a-zA-Z0-9]+$',
+    message='Разрешены только латинские буквы и цифры, первый символ-буква',
     code='invalid_alphanumeric'
 )
 # Создаем валидатор пароля
@@ -17,6 +17,11 @@ password_volidator = RegexValidator(
     message='Пароль должен содержать не менее 6 символов, минимум одна заглавная буква, одна цифра и один спецсимвол ',
     code='invalid_password_volidater'
 )
+
+class PathSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = PathPerson
+        fields = ['path']
 
 
 class PersonsSerializer(serializers.ModelSerializer):
@@ -29,9 +34,34 @@ class PersonsSerializer(serializers.ModelSerializer):
     password=serializers.CharField(
         validators =[password_volidator]  
     )
-    files = PersonsSerializer(many=True, read_only=True)
+    path = PathSerializer(many=True, read_only=True)
     class Meta:
-        model = Person
-        fields = ['id','username', 'email', 'password', 'first_name', 'is_staff','files']
+        model = User
+        fields = ['id','username', 'email', 'password', 'first_name', 'is_staff','path']
+        extra_kwargs = {'password': {'write_only': True}}
+    
+    def create(self, validated_data):
+        # Извлекаем пароль из проверенных данных
+        password = validated_data.pop('password')
+        print(validated_data)
+        # Создаем пользователя без пароля
+        user = User.objects.create(**validated_data)
+       
+        # Устанавливаем хешированный пароль
+        user.set_password(password)
+        user.save()
+        another_obj = PathPerson(userpath=user,path =f"/{user.username}/" )
+        another_obj.path=f"/{user.username}/"
+        another_obj.save()
+        
+        return user
+
+
+class PersonsFilesSerializer(serializers.ModelSerializer):
+    
+    files = FileSerializer(many=True, read_only=True)
+    class Meta:
+        model = User
+        fields = ['files']
 
   

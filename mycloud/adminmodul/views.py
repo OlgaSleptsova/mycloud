@@ -1,15 +1,83 @@
+from venv import logger
+from django.contrib.auth.models import User
+
 from django.shortcuts import render
 from rest_framework.response import Response
 from rest_framework.decorators import api_view
 from rest_framework.generics import ListAPIView
-from adminmodul.models import Person
-from .serializers import PersonsSerializer
+
+from filesstorage.models import File
+from filesstorage.serializers import FileSerializer
+from .serializers import PersonsSerializer,PersonsFilesSerializer
 from django.http import JsonResponse
 from rest_framework.viewsets import ViewSet,ModelViewSet
+from rest_framework import viewsets, mixins,permissions
  
+
+
+# class PersonViewSet(mixins.ListModelMixin,mixins.CreateModelMixin,mixins.RetrieveModelMixin,viewsets.GenericViewSet):
+#     queryset=Person.objects.all()
+#     serializer_class=PersonsSerializer
+
 class PersonViewSet(ModelViewSet):
-    queryset=Person.objects.all()
+    queryset=User.objects.all()
     serializer_class=PersonsSerializer
+    def get_permissions(self):
+        """
+        Устанавливает различные права доступа в зависимости от действия (action).
+        """
+        if self.action == 'destroy' or self.action == 'update':
+            # Доступно только аутентифицированным пользователям со статусом персонала (is_staff)
+            permission_classes = [permissions.IsAdminUser]
+        elif self.action == 'create':
+            # Доступ разрешен всем пользователям 
+            permission_classes = [permissions.AllowAny]
+
+        else:
+            # Для всех остальных действий (list retrieve) доступ разрешен аутентифицированным пользователям
+            permission_classes = [permissions.IsAuthenticated]
+            
+        return [permission() for permission in permission_classes]
+
+# Список файлов для конкретного пользователя
+
+@api_view(['GET'])
+#@permission_classes([IsAuthenticated])
+def users_file_list(request, user_name):
+    try:
+    
+        user = User.objects.filter(username = user_name)
+        serializer = PersonsFilesSerializer(user, many=True)
+        data = serializer.data
+        if len(data[0]["files"])==0:
+            return Response("Нет файлов")
+        else: 
+         return Response(data[0]["files"], status=200)
+
+    except Exception as e:
+        logger.error(f"Error fetching files: {str(e)}", exc_info=True)
+        return Response({'error': 'Произошла ошибка при получении файлов.'}, status=500)
+
+    
+    # try:
+    #     files = File.objects.filter(user=int(user_id))
+    #     serializer = FileSerializer(files, many=True)
+    #     return JsonResponse({'files': serializer.data}, status=200)
+
+    # except Exception as e:
+    #     logger.error(f"Error fetching files: {str(e)}", exc_info=True)
+    #     return JsonResponse({'error': 'Произошла ошибка при получении файлов.'}, status=500)
+
+    # def create(self, request, *args, **kwargs):
+            
+    #     # Вызов стандартного метода DRF
+    #     response = super().create(request, *args, **kwargs)
+        
+    #     # Ваша кастомная логика ПОСЛЕ создания
+    #     response.data['path'] = f"/{response.data['id']}/"
+        
+        
+    #     return response
     
 
 

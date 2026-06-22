@@ -2,17 +2,19 @@ import uuid
 
 from django.db import models
 
-from adminmodul.models import Person
+
 from mycloud import settings
 #from django.utils import timezone
+from django.contrib.auth.models import User
 
 
 
 class File(models.Model):
     user = models.ForeignKey(
-        Person,
+        User,
         on_delete=models.CASCADE,
-        related_name="files"
+        related_name="files",
+        null=True, blank=True
     )
     name = models.CharField(max_length=255)
     file = models.FileField(upload_to='files/')
@@ -39,6 +41,7 @@ class File(models.Model):
         """
         # Генерация уникального идентификатора для ссылки
         file_uuid = uuid.uuid4()
-        return f"{settings.BASE_URL}/files/{file_uuid}/"
+        #return f"{settings.BASE_URL}/files/{file_uuid}/"
+        return file_uuid
 
 
