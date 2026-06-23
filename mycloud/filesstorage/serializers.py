@@ -13,12 +13,7 @@ class FileSerializer(serializers.ModelSerializer):
 
 
 class FileUploadSerializer(serializers.ModelSerializer):
-    
     class Meta:
         model = File
-        fields = [ 'name', 'file','size']  
-   
-    def validate_file(self,value):
-        if value.size > 10 *1024 *1024:
-            raise serializers.ValidationError("Файл слишком большой")
-        return value
+        fields = ['name', 'file', 'size', 'user']
+        read_only_fields = ['user']

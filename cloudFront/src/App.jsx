@@ -58,6 +58,7 @@ function App() {
       // Отправляем на сервер
       const response = await fetch('http://localhost:8000/api_files/upload/', {
         method: 'POST',
+        headers:{'Authorization':'ef1e0f24a69d1f1d661c72cf4cd7d0430d587395'},
         body:formData,
         
         // Заголовки Content-Type указывать не нужно, 
@@ -74,9 +75,12 @@ function App() {
       setMessage('Ошибка сети или сервера.');
     }
   };
-   
+
+
+
 
    return (
+  
     /* <div className="file-list">
       <h2>Список файлов</h2>
       <ul>
@@ -94,7 +98,7 @@ function App() {
       <input 
         type="file" 
         onChange={handleFileChange} 
-        accept=".jpg,.png,.pdf" // Ограничение на типы файлов (опционально)
+        // Ограничение на типы файлов (опционально)
       />
       <button type="submit">Загрузить</button>
       <p>{message}</p>

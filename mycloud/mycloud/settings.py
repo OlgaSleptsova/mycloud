@@ -186,8 +186,8 @@ REST_FRAMEWORK = {
     ],
 }
 
-# REST_AUTH = {
-#     'USE_JWT': True,
-#     'JWT_AUTH_HTTPONLY': False,  # Установите True, если хотите хранить токены в HttpOnly куках
-#     'JWT_SERIALIZER': 'dj_rest_auth.jwt_serializers.JWTSerializer',
-# }
+REST_AUTH = {
+    'USE_JWT': True,
+    'JWT_AUTH_HTTPONLY': False, 
+    
+}

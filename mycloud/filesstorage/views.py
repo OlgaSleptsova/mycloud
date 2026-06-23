@@ -77,16 +77,16 @@ def list_files(request):
 #     return JsonResponse({'message': 'Файл успешно загружен.'})
 
 class FileUploadView(APIView):
-    #parser_classes=[MultiPartParser,FormParser]
-    serializer_class = FileUploadSerializer
-
-    def post(self,request,*args,**kwargs):
-        serializer=self.serializer_class(data=request.data, file=request.FILES['file'])
-        #serializer=self.serializer_class(data=request.data,context={'file': request})
+    parser_classes = [MultiPartParser, FormParser]
+    
+    def post(self, request, *args, **kwargs):
+        # Объединяем данные формы и файлы
+        serializer = FileUploadSerializer(data=request.data)
         if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data,status = status.HTTP_201_CREATED)
-        return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
+            # Добавляем пользователя из request
+            serializer.save(user=request.user)
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
 
