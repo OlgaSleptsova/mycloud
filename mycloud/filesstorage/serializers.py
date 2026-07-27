@@ -15,5 +15,6 @@ class FileSerializer(serializers.ModelSerializer):
 class FileUploadSerializer(serializers.ModelSerializer):
     class Meta:
         model = File
-        fields = ['name', 'file', 'size', 'user']
-        read_only_fields = ['user']
+        fields = ['id', 'file', 'user', 'name', 'size', 'uploaded_at','comment']
+        read_only_fields = ['id', 'user', 'name', 'size', 'uploaded_at']
+       

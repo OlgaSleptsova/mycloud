@@ -1,17 +1,23 @@
+from rest_framework.authtoken.models import Token
 from venv import logger
 from django.contrib.auth.models import User
-
+from .models import RolePerson
 from django.shortcuts import render
 from rest_framework.response import Response
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, permission_classes
 from rest_framework.generics import ListAPIView
 
 from filesstorage.models import File
 from filesstorage.serializers import FileSerializer
-from .serializers import PersonsSerializer,PersonsFilesSerializer
+from .serializers import PersonsSerializer,PersonsFilesSerializer, UseLoginSerializer,PersonsDataSerializer
 from django.http import JsonResponse
 from rest_framework.viewsets import ViewSet,ModelViewSet
-from rest_framework import viewsets, mixins,permissions
+from rest_framework.views import APIView
+from rest_framework import viewsets, mixins,permissions,status
+from rest_framework.permissions import IsAuthenticated, IsAdminUser,AllowAny
+from django.contrib.auth import authenticate, login,logout
+from datetime import timedelta
+
  
 
 
@@ -42,7 +48,7 @@ class PersonViewSet(ModelViewSet):
 # Список файлов для конкретного пользователя
 
 @api_view(['GET'])
-#@permission_classes([IsAuthenticated])
+@permission_classes([IsAuthenticated])
 def users_file_list(request, user_name):
     try:
     
@@ -79,7 +85,68 @@ def users_file_list(request, user_name):
         
     #     return response
     
+### Аутентификация 
+# Вход пользователя
 
+class LoginView(APIView):
+    serializer_class = UseLoginSerializer
+    def post(self,request):
+        serializer = self.serializer_class(data =request.data)
+        if serializer.is_valid():
+         username = serializer.validated_data['username']
+         password = serializer.validated_data['password']
+        user = authenticate(username=username, password=password)
+        if user:
+            login(request, user)
+            return Response({'message':'Login successful'}, status=status.HTTP_200_OK),
+        else:
+            return Response({'error': 'Invalid credentials'}, status=status.HTTP_401_UNAUTHORIZED)
+
+
+# @api_view(["POST"])
+# @permission_classes([AllowAny])
+# def login_user(request):
+#     username = request.data.get("username")
+#     password = request.data.get("password")
+
+#     user = authenticate(username=username, password=password)
+#     if user:
+#         login(request, user)
+
+#         #role = "admin" if user.is_staff else "user"
+
+#         response = JsonResponse({
+#             "message": "Вход выполнен успешно",
+#             "is_staff": user.is_staff,
+#            # "role": role, 
+#             "username": user.username,
+#         })
+
+#         response.set_cookie(
+#             key="sessionid",
+#             value=request.session.session_key,
+#             httponly=True,
+#             secure=False,
+#             max_age=timedelta(days=7),
+#             samesite='Lax'
+#         )
+
+#         return response
+
+#     return JsonResponse({"error": "Неправильный логин или пароль"}, status=400)
+
+
+# Выход пользователя
+# @api_view(["POST"])
+# def logout_user(request):
+#     response = Response({"message": "Вы вышли из системы"})
+#     response.delete_cookie("access_token")
+#     response.delete_cookie("refresh_token")
+#     return response
+class LogoutView(APIView):
+    def post(self,request):
+        logout(request)
+        return Response({'message':'Logout successful'}, status=status.HTTP_200_OK)
 
 
 
@@ -164,4 +231,52 @@ def users_file_list(request, user_name):
 # def hell(request):
 #     return Response ("Hello")
 
-   
+
+
+
+
+
+
+# Получаем все активные сессии, срок действия которых еще не истек
+# def active_sessions ():
+#     active_sessions = Session.objects.filter(expire_date__gte=timezone.now())
+    
+
+#     # for session in active_sessions:
+#     #    print(f"Session Key: {session.session_key}")
+#     #    data=session.get_decoded()
+#     # Раскодируем данные сессии в обычный словарь
+#     return Response(active_sessions) 
+
+
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def current_user(request,token):
+    
+    tokens = Token.objects.get(key=token) 
+    user=User.objects.get(id = tokens.user.id )
+    role = RolePerson.objects.get(userpath = user)
+    user1 =   {
+     'username':user.username,
+     'first_name':user.first_name,
+     'email':user.email,
+     'id':user.id,
+     'role':role.role}
+    # 
+    # serializer = PersonsDataSerializer(user, many=True)
+    return Response(user1)
+         #{
+    #  'username':user.username,
+    #  'first_name':user.first_name,
+    #  'email':user.email,
+    #  'id':user.id,
+    #  'role':user.role
+    # })
+
+
+
+
+
+    

@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/4.2/ref/settings/
 from pathlib import Path
 
 import os
+from datetime import timedelta
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -33,6 +34,7 @@ ALLOWED_HOSTS = []
 # Application definition
 
 INSTALLED_APPS = [
+    # 'clearcache',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -44,14 +46,22 @@ INSTALLED_APPS = [
     "corsheaders",
     'rest_framework.authtoken',
     # 'dj_rest_auth',
-    # # 'django.contrib.sites',  # требуется для django-allauth
+    # 'rest_framework_simplejwt',
+
     # 'allauth',
     # 'allauth.account',
-    # 'allauth.socialaccount',
     # 'dj_rest_auth.registration',
+    
 ]
 
 #SITE_ID = 1
+
+# REST_AUTH = {
+#     'USE_JWT': True,
+#     'JWT_AUTH_HTTPONLY': True, # True для безопасных Cookie, False если токены хранятся на фронтенде (localStorage)
+#     'JWT_SERIALIZER': 'dj_rest_auth.serializers.JWTSerializerWithExpiration',
+# }
+
 
 LOGOUT_REDIRECT_URL = '/' 
 
@@ -59,8 +69,8 @@ MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
-    'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     "corsheaders.middleware.CorsMiddleware",
@@ -151,11 +161,12 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 # URL-префикс для браузера
 MEDIA_URL = '/media/'
 
-BASE_URL = 'http://localhost:8000/'
+BASE_URL = 'http://localhost:8000'
 
 CORS_ORIGIN_ALLOW_ALL = True
+CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOWED_ORIGINS = [
-    "http://localhost:5173",
+    "http://localhost:3000",
 ]
 
 CORS_ALLOW_HEADERS = [
@@ -177,17 +188,43 @@ CORS_ALLOW_METHODS = [
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
-        'rest_framework.authentication.TokenAuthentication',
-    
-    #     'rest_framework_simplejwt.authentication.JWTAuthentication',
-    # ],
-    # 'DEFAULT_PERMISSION_CLASSES': [
-    #     'rest_framework.permissions.IsAuthenticated',
-    ],
-}
+     'rest_framework.authentication.TokenAuthentication',
+    #  'rest_framework.authentication.SessionAuthentication', 
+    #  'rest_framework.authentication.BasicAuthentication',
+    #  'rest_framework_simplejwt.authentication.JWTAuthentication',
 
-REST_AUTH = {
-    'USE_JWT': True,
-    'JWT_AUTH_HTTPONLY': False, 
     
+    ],
+    #  'DEFAULT_PERMISSION_CLASSES': [
+    #    'rest_framework.permissions.IsAuthenticated',
+    # 
+    # ],
 }
+SESSION_ENGINE = "django.contrib.sessions.backends.db"
+
+SESSION_COOKIE_SECURE = True
+SESSION_COOKIE_HTTPONLY = True
+
+
+
+CSRF_TRUSTED_ORIGINS = [
+    "http://localhost:3000",
+]
+
+# SESSION_COOKIE_AGE = 3600  # Время жизни cookie-сессии (1 час)
+# SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+
+CSRF_COOKIE_NAME = "csrftoken"
+
+# SIMPLE_JWT = {
+#     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=300),
+#     'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
+#     'ROTATE_REFRESH_TOKENS': True,
+#     'BLACKLIST_AFTER_ROTATION': True,
+#     'ALGORITHM': 'HS256',
+#     'SIGNING_KEY': 'django-insecure-#m_u+@oivbwvd8mro)3rvpmi2)382zhj31-7t$q9xo85z=k)lt',
+#     'VERIFYING_KEY': None,
+#     'AUTH_HEADER_TYPES': ('Bearer',),
+#     'USER_ID_FIELD': 'id',
+#     'USER_ID_CLAIM': 'user_id',
+# }

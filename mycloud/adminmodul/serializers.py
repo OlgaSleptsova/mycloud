@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from django.core.validators import RegexValidator
 
-from .models import PathPerson
+from .models import PathPerson, RolePerson
 from filesstorage.serializers import FileSerializer
 from django.contrib.auth.models import User
 
@@ -23,6 +23,11 @@ class PathSerializer(serializers.ModelSerializer):
         model = PathPerson
         fields = ['path']
 
+class RoleSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = RolePerson
+        fields = ['role']
+
 
 class PersonsSerializer(serializers.ModelSerializer):
     username = serializers.CharField(
@@ -35,9 +40,10 @@ class PersonsSerializer(serializers.ModelSerializer):
         validators =[password_volidator]  
     )
     path = PathSerializer(many=True, read_only=True)
+    role = RoleSerializer(many=True, read_only=True)
     class Meta:
         model = User
-        fields = ['id','username', 'email', 'password', 'first_name', 'is_staff','path']
+        fields = ['id','username', 'email', 'password', 'first_name', 'is_staff','path','role']
         extra_kwargs = {'password': {'write_only': True}}
     
     def create(self, validated_data):
@@ -51,8 +57,11 @@ class PersonsSerializer(serializers.ModelSerializer):
         user.set_password(password)
         user.save()
         another_obj = PathPerson(userpath=user,path =f"/{user.username}/" )
-        another_obj.path=f"/{user.username}/"
         another_obj.save()
+        role = "admin" if user.is_staff else "user"
+        role_obj = RolePerson(userpath=user,role=role)
+        role_obj.save()
+        
         
         return user
 
@@ -64,4 +73,16 @@ class PersonsFilesSerializer(serializers.ModelSerializer):
         model = User
         fields = ['files']
 
+class UseLoginSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ['username','password']
+
+
+class PersonsDataSerializer(serializers.ModelSerializer):
+    
+    class Meta:
+        model = User
+        fields = ['id','username', 'email', 'first_name', 'is_staff']
+        
   

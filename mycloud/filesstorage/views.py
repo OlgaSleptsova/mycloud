@@ -13,6 +13,10 @@ from rest_framework.views import APIView
 from django.core.exceptions import ValidationError
 
 from adminmodul.permissions import IsOwner
+from django.contrib.auth.models import User
+
+from adminmodul.serializers import PersonsFilesSerializer
+from adminmodul.models import PathPerson
 
 from .serializers import FileSerializer, FileUploadSerializer
 from rest_framework.decorators import permission_classes
@@ -36,12 +40,20 @@ class FilesViewSet(ModelViewSet):
 
 #список файлов
 @api_view(['GET'])
-@permission_classes([IsAuthenticated,IsAdminUser])
-def list_files(request):
+@permission_classes([IsAuthenticated])
+def list_files(request,path=None):
     try:
-        files = File.objects.all()
-        serializer = FileSerializer(files, many=True)
-        return Response(serializer.data, status=200)
+        if request.user.is_staff:
+            user=PathPerson.objects.get(path=f"/{path}/")
+            files = File.objects.filter(user=user.userpath)
+
+        else:
+            files = File.objects.filter(user=request.user)
+        if len(files)>0:
+            serializer = FileSerializer(files, many=True)
+            return Response(serializer.data, status=200)
+        else:
+            return Response("файлы отсутствуют")
 
     except Exception as e:
         logger.error(f"Error fetching files: {str(e)}", exc_info=True)
@@ -56,101 +68,93 @@ def list_files(request):
 #             destination.write(chunk)
 
 # Загрузка файла
-# MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
-
-# def validate_file_size(file):
-#     if file.size > MAX_FILE_SIZE:
-#         raise ValidationError("Размер файла не должен превышать 10 MB.")
-
-# @api_view(['POST'])
-# #@permission_classes([IsAuthenticated])
-# def upload_file(request):
-#     file = request.FILES['file']
-    
-
-#     try:
-#         validate_file_size(file)
-#     except ValidationError as e:
-#         return JsonResponse({'error': str(e)}, status=400)
-
-#     File.objects.create(name=file.name, file=file,size=file.size)
-#     return JsonResponse({'message': 'Файл успешно загружен.'})
 
 class FileUploadView(APIView):
     parser_classes = [MultiPartParser, FormParser]
+    permission_classes = [IsAuthenticated]  # добавляем проверку
     
     def post(self, request, *args, **kwargs):
-        # Объединяем данные формы и файлы
         serializer = FileUploadSerializer(data=request.data)
         if serializer.is_valid():
-            # Добавляем пользователя из request
-            serializer.save(user=request.user)
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
+            # user берем из request
+            file_obj = serializer.save(user=request.user)
+            return Response(FileSerializer(file_obj).data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
 
 
 
 #удаление файла 
 @api_view(['DELETE'])
-@permission_classes([IsAuthenticated,IsAdminUser])  
-def delete_file(request, file_id,user_id):
+@permission_classes([IsAuthenticated])  
+def delete_file(request, file_id):
   
     try:
-        file = File.objects.get(id=file_id, user_id =request.user.id)
-        file.delete()
-        return JsonResponse({'message': 'Файл удален.'})
+        file = File.objects.get(id=file_id)
+        if file.user ==request.user or request.user.is_staff:
+         file.delete()
+         return Response({'message':'Файл удален'}, status=200)
+        else: 
+            return Response({'error': 'Нет прав на совершение данной операции'}, status=403)
     except File.DoesNotExist:
         return JsonResponse({'error': 'Файл не найден.'}, status=404)
     
 
 # переименование файла
 @api_view(['PUT'])
-#@permission_classes([IsAuthenticated])
+@permission_classes([IsAuthenticated])
 def rename_file(request, file_id):
     try:
         file = File.objects.get(id=file_id)
-        new_name = request.data.get('name')
+        if file.user ==request.user or request.user.is_staff:
+            new_name = request.data.get('name')
 
-        if new_name:
-            file.name = new_name
-            file.save()
-            return JsonResponse({'message': 'Имя файла успешно обновлено.'})
+            if new_name:
+                file.name = new_name
+                file.save()
+                return Response({'message': 'Имя файла успешно обновлено.'},status =200)
+            else:
+                return Response({'error': 'Новое имя не предоставлено.'}, status=400)
         else:
-            return JsonResponse({'error': 'Новое имя не предоставлено.'}, status=400)
+            return Response({'error': 'Нет прав на совершение данной операции'}, status=403)
+
 
     except File.DoesNotExist:
         return JsonResponse({'error': 'Файл не найден.'}, status=404)
 #измениение комментария к файлу
+
+@api_view(['PATCH'])
+@permission_classes([IsAuthenticated])
+
 def update_comment(request, file_id):
     try:
         file = File.objects.get(id=file_id)
+        if file.user ==request.user or request.user.is_staff:
+            if 'comment' in request.data:
+                new_comment = request.data['comment']
 
-        # if file.user != request.user:
-        #     return Response({'detail': 'У вас нет прав для редактирования комментария этого файла.'},
-        #                      status=status.HTTP_403_FORBIDDEN)
+                if not new_comment:
+                    return Response({'detail': 'Комментарий не может быть пустым.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        if 'comment' in request.data:
-            new_comment = request.data['comment']
-
-            if not new_comment:
-                return Response({'detail': 'Комментарий не может быть пустым.'}, status=status.HTTP_400_BAD_REQUEST)
-
-            if len(new_comment) > 500:
-                return Response({'detail': 'Комментарий не может быть длиннее 500 символов.'},
+                if len(new_comment) > 500:
+                    return Response({'detail': 'Комментарий не может быть длиннее 500 символов.'},
                                 status=status.HTTP_400_BAD_REQUEST)
 
-            file.comment = new_comment
-            file.save()
+                file.comment = new_comment
+                file.save()
 
-            serializer = FileSerializer(file)
-            return Response(serializer.data, status=status.HTTP_200_OK)
+                serializer = FileSerializer(file)
+                return Response(serializer.data, status=status.HTTP_200_OK)
 
+            else:
+                return Response({'detail': 'Комментарий не был передан.'}, status=status.HTTP_400_BAD_REQUEST)
         else:
-            return Response({'detail': 'Комментарий не был передан.'}, status=status.HTTP_400_BAD_REQUEST)
-
+            return Response({'detail': 'У вас нет прав для редактирования комментария этого файла.'},
+                            status=status.HTTP_403_FORBIDDEN)
+            
     except File.DoesNotExist:
-        return Response({'detail': 'Файл не найден.'}, status=status.HTTP_404_NOT_FOUND)    
+        return Response({'detail': 'Файл не найден.'}, status=status.HTTP_404_NOT_FOUND)   
+
+
 #получение внешней ссылки
 def generate_file_link(request, file_id):
     try:

@@ -16,6 +16,7 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import include, path
+from rest_framework.authtoken.views import obtain_auth_token
 
 
 
@@ -23,7 +24,10 @@ from django.urls import include, path
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('api/auth/', include('dj_rest_auth.urls')),
+    # path('api/auth/', include('dj_rest_auth.urls')),
+    path('api/auth/', include('rest_framework.urls')),
+    path('api/api-token-auth/', obtain_auth_token, name='api_token_auth'),
+    #path('api/auth/token/', include('rest_framework_simplejwt.urls')),
     path('api_admin/', include('adminmodul.urls')),
     path('api_files/',include('filesstorage.urls')),
    

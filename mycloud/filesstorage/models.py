@@ -30,6 +30,10 @@ class File(models.Model):
         return self.name
     
     def save(self, *args, **kwargs):
+        if not self.name and self.file:
+            self.name = self.file.name
+        if not self.size and self.file:
+            self.size = self.file.size
         if not self.public_link:
             self.public_link = self.generate_public_link()
         super().save(*args, **kwargs)

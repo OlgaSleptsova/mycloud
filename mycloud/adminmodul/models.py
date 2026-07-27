@@ -19,6 +19,15 @@ class PathPerson(models.Model):
     )
     path = models.CharField(max_length=255, null=True, blank=True) 
 
+class RolePerson(models.Model):
+    userpath = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="role",
+        null=True, blank=True
+    )
+    role = models.CharField(max_length=255, null=True, blank=True)
+
     
 #     # username = models.CharField(max_length=50, unique=True)
 #     # fullname = models.CharField(max_length=255, blank=True, null=True)
